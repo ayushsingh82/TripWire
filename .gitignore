@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+deployments/*.demo.json
+
+# monorepo: per-package deps and build output
+node_modules/
+contracts/out/
+contracts/cache/
+deployments/*.demo.json
+.env*
