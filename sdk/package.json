@@ -1,0 +1,13 @@
+{
+  "name": "tripwire-sdk",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "test": "node --test --test-timeout=240000 test/e2e.test.ts test/e2e-tapelite.test.ts",
+    "abi": "bash scripts/gen-abi.sh"
+  },
+  "dependencies": {
+    "viem": "^2.21.0"
+  }
+}
