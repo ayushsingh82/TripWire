@@ -160,6 +160,16 @@ contract TripwireTest is Test {
         assertFalse(_pay(payee, amount));
     }
 
+    function test_capRoundsUpSoSubUnitOverageIsBlocked() public {
+        assertTrue(_pay(payee, 20e6));          // exactly the cap
+        vm.warp(block.timestamp + 1 days);
+        assertFalse(_pay(payee, 20e6 + 1));     // 1 base unit over the cap must fail (was passing when scaling rounded down)
+        vm.warp(block.timestamp + 1 days);
+        assertFalse(_pay(payee, 20e6 + 9_999)); // still within the same scaled unit, still over
+        vm.warp(block.timestamp + 1 days);
+        assertTrue(_pay(payee, 19_990_001));    // 19.990001 rounds up to 1999.0001 -> 2000 units, within cap
+    }
+
     function test_registerRequiresCircuitOwner() public {
         vm.prank(address(0x999));
         vm.expectRevert(Tripwire.NotCircuitOwner.selector);

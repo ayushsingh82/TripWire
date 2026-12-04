@@ -228,7 +228,7 @@ contract Tripwire {
 
     /// @dev Rounds UP: an amount even 1 base unit above a cap must not truncate down to equal the cap.
     function _scale(uint256 value, uint64 unit) internal pure returns (uint32) {
-        uint256 s = value / unit;
+        uint256 s = value / unit + (value % unit == 0 ? 0 : 1);
         return s > type(uint32).max ? type(uint32).max : uint32(s); // saturate, never wrap
     }
 
