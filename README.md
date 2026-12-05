@@ -1,6 +1,29 @@
-# Tripwire
+<p align="center">
+  <img src="public/tripwire-logo.png" alt="Tripwire logo" width="128" height="128" />
+</p>
 
-**Onchain guardrails that keep AI agents from overspending on X Layer.**
+<h1 align="center">Tripwire</h1>
+
+<p align="center">
+  <b>Onchain guardrails that keep AI agents from overspending on X Layer.</b>
+</p>
+
+<p align="center">
+  <img alt="X Layer testnet" src="https://img.shields.io/badge/X%20Layer-testnet%20live-c4fa4f?labelColor=141615" />
+  <img alt="TapeOut circuits" src="https://img.shields.io/badge/TapeOut-NAND%20circuits-294634?labelColor=141615" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-73-26633b?labelColor=141615" />
+  <img alt="MCP" src="https://img.shields.io/badge/agents-MCP%20%2B%20SDK-805616?labelColor=141615" />
+</p>
+
+<p align="center">
+  <a href="#live-on-x-layer-testnet">Live deployment</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="#using-tripwire-from-an-agent-mcp">MCP for agents</a> ·
+  <code>/app</code> dashboard · <code>/pitch</code> deck
+</p>
+
+---
 
 You set the limits, such as daily spending caps, per-payment caps, approved payees and slippage limits. TapeOut circuits check every
 payment an agent makes against those limits, so the rules are public and can't be changed. Circuit authors earn a fee on each check.
