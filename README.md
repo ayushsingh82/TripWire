@@ -9,6 +9,21 @@ Built for the X Layer × TapeOut "TapeOut Accelerate" hackathon.
 
 ---
 
+## Why Tripwire
+
+AI agents now hold wallets and move real money. A spending limit written into a prompt can be ignored, jailbroken or simply
+misread. Tripwire moves the limit out of the prompt and onto the chain: before an agent pays, a public circuit decides whether the
+payment is allowed, and the wallet contract refuses to send it if the answer is no.
+
+## Features
+
+- **Enforced, not advised.** `GuardedWallet` blocks any action the policy denies at the contract level.
+- **Composable guards.** Combine daily caps, per-payment caps, payee allowlists, a circuit breaker and slippage bands into one policy.
+- **Public, immutable rules.** Each guard is a TapeOut NAND circuit minted as an NFT, so anyone can verify what it does.
+- **Paid authorship.** Circuit authors earn 90% of the fee on every check that uses their circuit.
+- **Built for agents.** A viem SDK and an MCP server let any agent check an action before it acts.
+- **Full audit trail.** Every allow and block is emitted as an onchain event and shown in the dashboard.
+
 ## How it works
 
 ```
@@ -47,7 +62,7 @@ The contract scales values to 32 bits, and the circuits compare them with NAND l
 | `circuits/` | TAP-02 NAND builder and simulator (`LTE32`, `LT32`, `BIT`), plus the fork tape-out script | 5 |
 | `sdk/` | viem SDK, plus `scripts/deploy.ts` and `scripts/seed-demo.ts` | 11 end-to-end: 5 on a mainnet fork with the real processor, 6 on a local TapeLite chain |
 | `mcp/` | MCP server with `list_guards`, `get_policy`, `check_action` and `explain_decision` | 6 end-to-end over stdio |
-| `app/` | Next.js static site: landing page at `/`, and the app (guards, policy composer, decision log) at `/app` | Build passes |
+| `app/` | Next.js static site: landing page at `/`, and a dashboard at `/app` with an overview, guards, a policy composer, a decision log and settings | Build passes |
 | `docs/` | Plan, architecture, pitch and TapeOut ABI research | — |
 
 ## Getting started
@@ -123,3 +138,28 @@ contract enforces the guard instead of only advising the agent.
 - The UI has not been published to DeWEB yet. See `docs/plan.md`.
 - Similar projects exist, such as Fusebox and ExitProof. Tripwire focuses on composable general-purpose guards, an SDK and MCP server,
   and a wallet that enforces decisions.
+
+## Roadmap
+
+- [ ] Deploy to X Layer mainnet with the real TapeOut processor
+- [ ] Bundle a swap router with live quotes for the slippage guard
+- [ ] Publish the UI to DeWEB
+- [ ] Open guard registration so anyone can author and monetize new circuits
+- [ ] Security audit of the contracts
+
+## Acknowledgements
+
+- [X Layer](https://web3.okx.com/xlayer) for the network and the Build X hackathon
+- [TapeOut](https://x.com/TapeOutWorld) for the circuit processor, and [TapeKit](https://github.com/TapeOutProtocol/TapeKit) for the tooling
+
+## Contributing
+
+Issues and pull requests are welcome. If you have an idea for a new guard, open an issue that describes the rule it should enforce and
+the values it needs to compare.
+
+---
+
+<p align="center">
+  <b>Tripwire</b>: agents get wallets, and Tripwire gives them limits.<br/>
+  Built on X Layer with TapeOut circuits.
+</p>
