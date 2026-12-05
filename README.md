@@ -26,18 +26,41 @@ payment is allowed, and the wallet contract refuses to send it if the answer is 
 
 ## Live on X Layer testnet
 
+Deployed on X Layer testnet (chain 1952) at block 48001598. Open `/app` and the dashboard loads this deployment by default.
+
 | Contract | Address |
 |---|---|
 | Tripwire | [`0x98875697479d9d25913d17d309606d433b3905fd`](https://www.oklink.com/xlayer-test/address/0x98875697479d9d25913d17d309606d433b3905fd) |
 | GuardedWallet (demo, policy #0) | [`0x8b5ac02a95f6f1fd6fd7d2401246030f58eee942`](https://www.oklink.com/xlayer-test/address/0x8b5ac02a95f6f1fd6fd7d2401246030f58eee942) |
-| TapeLite processor (stand-in) | [`0x426fef183ca7f864a02de55b97ab5e4890bfcd22`](https://www.oklink.com/xlayer-test/address/0x426fef183ca7f864a02de55b97ab5e4890bfcd22) |
+| TapeLite processor (stand-in for TapeOut) | [`0x426fef183ca7f864a02de55b97ab5e4890bfcd22`](https://www.oklink.com/xlayer-test/address/0x426fef183ca7f864a02de55b97ab5e4890bfcd22) |
 | Fee token (mock USDT0) | [`0x5d472b96b8177470e228dcf16d9b6492ff6dea94`](https://www.oklink.com/xlayer-test/address/0x5d472b96b8177470e228dcf16d9b6492ff6dea94) |
+| Deployer (policy owner, guard author) | [`0x5CEb8f73d28894FE2CFf424Ef2a0f01c1C3F8Eb4`](https://www.oklink.com/xlayer-test/address/0x5CEb8f73d28894FE2CFf424Ef2a0f01c1C3F8Eb4) |
+| Demo agent | [`0xa5E7fD226B8ea166E96d60231bCC5901aA27bD3D`](https://www.oklink.com/xlayer-test/address/0xa5E7fD226B8ea166E96d60231bCC5901aA27bD3D) |
 
-Circuits: `LTE32` #1, `LT32` #2, `BIT` #3. Guards: PayeeAllowlist #0, PerPaymentCap #1, DailyCap #2, Breaker #3, SlippageBand #4.
+| Circuit | ID | Used by |
+|---|---|---|
+| `LTE32` | #1 | PerPaymentCap (guard #1), DailyCap (#2), SlippageBand (#4) |
+| `LT32` | #2 | Breaker (guard #3) |
+| `BIT` | #3 | PayeeAllowlist (guard #0) |
 
-The demo policy allows approved payees only, 20 per payment and 50 per day, with a breaker at 3 strikes. The seeded run made six
-payments through the GuardedWallet: three were allowed and three were blocked (over the per-payment cap, an unknown payee, and over
-the daily cap). Open `/app` to see them; the dashboard loads this deployment by default.
+### Demo run
+
+Policy #0 allows approved payees only, 20 per payment and 50 per day, with a breaker at 3 strikes. The agent made six payments
+through its GuardedWallet, which started with 100:
+
+| # | Payment | Result | Transaction |
+|---|---|---|---|
+| 1 | Pay 10 to approved payee | ✅ Allowed | [`0x4b295345…669c51`](https://www.oklink.com/xlayer-test/tx/0x4b2953459c5be5b4da1005ab77232b2b1cbb02bccc04aefb6531677396669c51) |
+| 2 | Pay 25 to approved payee (over per-payment cap 20) | ⛔ Blocked | [`0xac4a7e30…da7ad5`](https://www.oklink.com/xlayer-test/tx/0xac4a7e30ec6347e866cb67f711ca80c3fc943f11d85f09ad787f17b11cda7ad5) |
+| 3 | Pay 5 to unknown address | ⛔ Blocked | [`0x6c2ec6d6…35589d`](https://www.oklink.com/xlayer-test/tx/0x6c2ec6d60aeb6c54129204df2d125f68506a0bd2ef8ae0c32065ef373535589d) |
+| 4 | Pay 20 to approved payee | ✅ Allowed | [`0x27622b02…14c89e`](https://www.oklink.com/xlayer-test/tx/0x27622b021b1e0fc5db68ba4f117ae7b56c6e2bbfa68e9c201d79bb0f8614c89e) |
+| 5 | Pay 20 to approved payee (30+20 = 50, at the daily cap) | ✅ Allowed | [`0xd0500881…2f511f`](https://www.oklink.com/xlayer-test/tx/0xd0500881ac7f52aeff36b052c722dc520be66046ad407487ae00b920622f511f) |
+| 6 | Pay 1 to approved payee (over the 50 daily cap) | ⛔ Blocked | [`0x1253f89a…b83e84`](https://www.oklink.com/xlayer-test/tx/0x1253f89ab78baf6624102afec8bd9f75c8d3905c3d78f97df83f9e658fb83e84) |
+
+The wallet ended with 50, and the approved payee received 50. Every result above is a `Checked` event on the Tripwire contract.
+
+> TapeOut has no testnet deployment, so testnet uses **TapeLite**, a stand-in processor that runs the same netlists and is
+> parity-tested against the real TapeOut processor on a mainnet fork. A mainnet deployment uses the TapeOut processor directly; that has not been deployed yet.
 
 ## How it works
 

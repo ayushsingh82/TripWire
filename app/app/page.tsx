@@ -148,10 +148,12 @@ export default function AppPage() {
       // decisions: scan last 2000 blocks in 100-block windows (X Layer RPC limit)
       const latest = await pub.getBlockNumber({ cacheTime: 0 });
       const rows: any[] = [];
-      for (let from = latest > 2000n ? latest - 2000n : 0n; from <= latest; from += 100n) {
-        const to = from + 99n < latest ? from + 99n : latest;
-        const logs = await pub.getContractEvents({ address: addr as Address, abi: tripwireAbi, eventName: "Checked", args: { policyId: BigInt(policyId) }, fromBlock: from, toBlock: to });
-        rows.push(...logs.map((l) => ({ block: l.blockNumber, allowed: l.args.allowed, payee: l.args.payee, amount: l.args.amount, tx: l.transactionHash })));
+      const windows: [bigint, bigint][] = [];
+      for (let from = latest > 2000n ? latest - 2000n : 0n; from <= latest; from += 100n) windows.push([from, from + 99n < latest ? from + 99n : latest]);
+      for (let i = 0; i < windows.length; i += 7) {
+        const batch = await Promise.all(windows.slice(i, i + 7).map(([from, to]) =>
+          pub.getContractEvents({ address: addr as Address, abi: tripwireAbi, eventName: "Checked", args: { policyId: BigInt(policyId) }, fromBlock: from, toBlock: to })));
+        for (const logs of batch) rows.push(...logs.map((l) => ({ block: l.blockNumber, allowed: l.args.allowed, payee: l.args.payee, amount: l.args.amount, tx: l.transactionHash })));
       }
       // Seeded demo decisions on the default deployment are older than the scan window; read their receipts directly.
       const demo = DEPLOYMENTS.testnet.demo;
