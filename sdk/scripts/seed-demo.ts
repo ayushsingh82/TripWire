@@ -4,6 +4,7 @@
 // Writes deployments/<NAME>.demo.json (contains a throwaway TESTNET agent key — gitignored; never use on mainnet).
 import { readFileSync, writeFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, getContractAddress, http, parseAbi, parseEther, type Address, type Hex } from "viem";
+import { settledHttp } from "./settle.ts";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { Tripwire, xlayer, xlayerTestnet } from "../src/index.ts";
 
@@ -16,16 +17,16 @@ if (!pk) throw new Error("PRIVATE_KEY (deployer) required");
 if (CHAIN_ID === 196) throw new Error("seed-demo is for testnets/forks only (mock token, throwaway agent key)");
 
 const chain = { ...(CHAIN_ID === 1952 ? xlayerTestnet : xlayer), id: CHAIN_ID, rpcUrls: { default: { http: [RPC] } } };
-const pub = createPublicClient({ chain, transport: http(RPC) });
+const pub = createPublicClient({ chain, transport: settledHttp(RPC) });
 const deployer = privateKeyToAccount(pk as Hex);
-const wallet = createWalletClient({ account: deployer, chain, transport: http(RPC) });
+const wallet = createWalletClient({ account: deployer, chain, transport: settledHttp(RPC) });
 const wait = (hash: Hex) => pub.waitForTransactionReceipt({ hash });
 const dep = JSON.parse(readFileSync(new URL(`../../deployments/${NAME}.json`, import.meta.url), "utf8"));
 const art = (f: string, n: string) => JSON.parse(readFileSync(new URL(`../../contracts/out/${f}/${n}.json`, import.meta.url), "utf8"));
 
 const agentKey = (env("AGENT_PRIVATE_KEY") ?? generatePrivateKey()) as Hex;
 const agent = privateKeyToAccount(agentKey);
-const agentWallet = createWalletClient({ account: agent, chain, transport: http(RPC) });
+const agentWallet = createWalletClient({ account: agent, chain, transport: settledHttp(RPC) });
 const payee = (env("PAYEE") ?? "0x000000000000000000000000000000000000bEEF") as Address;
 const stranger: Address = "0x000000000000000000000000000000000000dEaD";
 

@@ -755,22 +755,25 @@ table.pos td.amt { text-align: right; font-size: 15px; font-weight: 600; white-s
 .side { overflow-y: auto; }
 .side-proto { margin-bottom: 10px; }
 
-/* ---------- App dashboard (sidebar layout) ---------- */
-.side { gap: 4px; border-right: 1px solid #262a27; }
-.side-brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 18px; color: #f2f5ef; text-decoration: none; font-family: var(--display); font-size: 21px; font-weight: 800; letter-spacing: -0.03em; }
-.side-brand svg path[stroke="#0D0D0C"] { stroke: #f2f5ef; }
-.side-label { font-size: 10.5px; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; color: #6f786f; padding: 4px 10px; }
+/* ---------- App dashboard (sidebar layout, cream sidebar from v2) ---------- */
+.side { border-right: 1px solid var(--line); }
+.side a.side-brand, .side a.side-brand:visited { display: flex !important; align-items: center; gap: 8px !important; padding: 2px 8px 22px; color: var(--ink); text-decoration: none; font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: -0.04em; }
+.side a.side-brand svg { height: 34px !important; width: 34px !important; min-width: 34px; }
+.side-brand-name { color: var(--ink); line-height: 1; }
+.side a.side-brand:hover .side-brand-name { color: var(--accent); }
+.side-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #8a8878; padding: 0 10px; margin: 0 0 8px; }
 .side-nav button { width: 100%; }
-.side-count { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 750; padding: 1px 7px; border-radius: 999px; background: #262b27; color: #cfd6cb; }
-.side-nav button[aria-pressed="true"] .side-count { background: var(--lime); color: var(--night); }
-.side-foot { width: 100%; padding: 0; gap: 8px; }
-.side-net { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: #1b1f1c; border: 1px solid #2a2f2b; }
-.side-net .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #59615a; }
-.side-net .dot.live { background: var(--lime); box-shadow: 0 0 0 3px rgba(196, 250, 79, 0.18); }
-.sn-name { font-size: 13px; font-weight: 700; color: #f2f5ef; }
-.sn-sub { font-size: 11.5px; color: #8b948a; }
-.side-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; color: #8b948a; font-size: 13px; font-weight: 650; text-decoration: none; }
-.side-back:hover { color: #fff; }
+.side-nav button span { flex: 1; }
+.side-count { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: #4d4c46; }
+.side-nav button[aria-pressed="true"] .side-count { background: var(--lime); border-color: var(--lime); color: var(--night); }
+.side-foot { width: 100%; gap: 10px; }
+.side-net { width: 100%; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+.side-net .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #b9b7ab; }
+.side-net .dot.live { background: #3a8a5c; box-shadow: 0 0 0 3px rgba(58, 138, 92, 0.18); }
+.sn-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+.side-net .sn-sub { font-size: 11.5px; color: #6b6a63; }
+.side-back { display: inline-flex; align-items: center; gap: 6px; padding: 4px 2px; color: #4d4c46; font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.side-back:hover { color: var(--ink); text-decoration: underline; }
 
 .dash-main { max-width: 1120px; padding-top: 26px; }
 .dash-top { align-items: flex-end; padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }

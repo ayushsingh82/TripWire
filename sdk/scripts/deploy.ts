@@ -3,6 +3,7 @@
 // Writes deployments/<NAME>.json. Never run against mainnet without reading docs/plan.md (costs ~0.05 OKB + gas).
 import { readFileSync, writeFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, http, parseAbi, type Address, type Hex } from "viem";
+import { settledHttp } from "./settle.ts";
 import { privateKeyToAccount } from "viem/accounts";
 import { Tripwire, xlayer, xlayerTestnet, XLAYER } from "../src/index.ts";
 
@@ -14,9 +15,9 @@ if (!pk) throw new Error("PRIVATE_KEY required");
 
 const CHAIN_ID = Number(env("CHAIN_ID", "196"));
 const chain = { ...(CHAIN_ID === 1952 ? xlayerTestnet : xlayer), id: CHAIN_ID, rpcUrls: { default: { http: [RPC] } } };
-const pub = createPublicClient({ chain, transport: http(RPC) });
+const pub = createPublicClient({ chain, transport: settledHttp(RPC) });
 const account = privateKeyToAccount(pk as Hex);
-const wallet = createWalletClient({ account, chain, transport: http(RPC) });
+const wallet = createWalletClient({ account, chain, transport: settledHttp(RPC) });
 const wait = (hash: Hex) => pub.waitForTransactionReceipt({ hash });
 
 const art = (f: string, n: string) => JSON.parse(readFileSync(new URL(`../../contracts/out/${f}/${n}.json`, import.meta.url), "utf8"));
@@ -31,7 +32,11 @@ const trAbi = parseAbi(["function mint(uint256 id,uint256 amount) payable", "fun
 
 let PROCESSOR = (env("PROCESSOR") ?? XLAYER.processor) as Address;
 let LITE = false;
-if (env("DEPLOY_TAPELITE") === "1") {
+if (env("TAPELITE")) {
+  PROCESSOR = env("TAPELITE") as Address;
+  LITE = true;
+  console.log("Reusing TapeLite (stand-in processor, NOT TapeOut):", PROCESSOR);
+} else if (env("DEPLOY_TAPELITE") === "1") {
   PROCESSOR = await deploy(art("TapeLite.sol", "TapeLite"));
   LITE = true;
   console.log("TapeLite (stand-in processor, NOT TapeOut):", PROCESSOR);

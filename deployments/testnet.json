@@ -1,0 +1,23 @@
+{
+  "chainId": 1952,
+  "name": "testnet",
+  "network": "testnet",
+  "processorKind": "tapelite (stand-in, NOT TapeOut)",
+  "processor": "0x426fef183ca7f864a02de55b97ab5e4890bfcd22",
+  "feeToken": "0x5d472b96b8177470e228dcf16d9b6492ff6dea94",
+  "tripwire": "0x98875697479d9d25913d17d309606d433b3905fd",
+  "deployer": "0x5CEb8f73d28894FE2CFf424Ef2a0f01c1C3F8Eb4",
+  "deployBlock": "48001598",
+  "circuits": {
+    "LTE32": "1",
+    "LT32": "2",
+    "BIT": "3"
+  },
+  "guards": {
+    "PayeeAllowlist": "0",
+    "PerPaymentCap": "1",
+    "DailyCap": "2",
+    "Breaker": "3",
+    "SlippageBand": "4"
+  }
+}

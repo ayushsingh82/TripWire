@@ -24,6 +24,21 @@ payment is allowed, and the wallet contract refuses to send it if the answer is 
 - **Built for agents.** A viem SDK and an MCP server let any agent check an action before it acts.
 - **Full audit trail.** Every allow and block is emitted as an onchain event and shown in the dashboard.
 
+## Live on X Layer testnet
+
+| Contract | Address |
+|---|---|
+| Tripwire | [`0x98875697479d9d25913d17d309606d433b3905fd`](https://www.oklink.com/xlayer-test/address/0x98875697479d9d25913d17d309606d433b3905fd) |
+| GuardedWallet (demo, policy #0) | [`0x8b5ac02a95f6f1fd6fd7d2401246030f58eee942`](https://www.oklink.com/xlayer-test/address/0x8b5ac02a95f6f1fd6fd7d2401246030f58eee942) |
+| TapeLite processor (stand-in) | [`0x426fef183ca7f864a02de55b97ab5e4890bfcd22`](https://www.oklink.com/xlayer-test/address/0x426fef183ca7f864a02de55b97ab5e4890bfcd22) |
+| Fee token (mock USDT0) | [`0x5d472b96b8177470e228dcf16d9b6492ff6dea94`](https://www.oklink.com/xlayer-test/address/0x5d472b96b8177470e228dcf16d9b6492ff6dea94) |
+
+Circuits: `LTE32` #1, `LT32` #2, `BIT` #3. Guards: PayeeAllowlist #0, PerPaymentCap #1, DailyCap #2, Breaker #3, SlippageBand #4.
+
+The demo policy allows approved payees only, 20 per payment and 50 per day, with a breaker at 3 strikes. The seeded run made six
+payments through the GuardedWallet: three were allowed and three were blocked (over the per-payment cap, an unknown payee, and over
+the daily cap). Open `/app` to see them; the dashboard loads this deployment by default.
+
 ## How it works
 
 ```

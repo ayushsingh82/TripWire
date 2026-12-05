@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { createPublicClient, createWalletClient, custom, http, parseEventLogs, formatUnits, parseUnits, isAddress, erc20Abi, type Address } from "viem";
 import { tripwireAbi } from "@/lib/abi";
+import { DEPLOYMENTS } from "@/lib/deployments";
 import { TripwireMark } from "../logo";
 
 const KINDS = ["DailyCap", "PerPaymentCap", "PayeeAllowlist", "Breaker", "SlippageBand"] as const;
@@ -21,6 +22,7 @@ const NETS = {
 type Net = keyof typeof NETS;
 const EXPLORER: Record<Net, string> = { testnet: "https://www.oklink.com/xlayer-test", mainnet: "https://www.oklink.com/xlayer" };
 const chainOf = (n: Net) => ({ id: NETS[n].id, name: NETS[n].name, nativeCurrency: { name: "OKB", symbol: "OKB", decimals: 18 }, rpcUrls: { default: { http: [NETS[n].rpc] } } }) as const;
+const DEFAULT_ADDR: Record<"testnet" | "mainnet", string> = { testnet: DEPLOYMENTS.testnet.tripwire, mainnet: "" };
 const short = (a: string, h = 6, t = 4) => `${a.slice(0, h)}…${a.slice(-t)}`;
 const errText = (e: unknown) => (e as Error).message.split("\n")[0];
 
@@ -53,7 +55,14 @@ const NAV: { id: Section; label: string; icon: () => ReactNode; sub: string }[] 
 ];
 
 export default function AppPage() {
-  const [section, setSection] = useState<Section>("overview");
+  const [section, setSectionState] = useState<Section>("overview");
+  const setSection = (sec: Section) => { setSectionState(sec); history.replaceState(null, "", `#${sec}`); };
+  useEffect(() => {
+    const fromHash = () => { const h = location.hash.slice(1); if (NAV.some((n) => n.id === h)) setSectionState(h as Section); };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
   const [addr, setAddr] = useState("");
   const [net, setNet] = useState<Net>("testnet");
   const [rpc, setRpc] = useState<string>(NETS.testnet.rpc);
@@ -78,7 +87,7 @@ export default function AppPage() {
   useEffect(() => {
     const n = (localStorage.getItem("tw.net") as Net) || "testnet";
     setNet(n);
-    setAddr(localStorage.getItem(`tw.addr.${n}`) ?? "");
+    setAddr(localStorage.getItem(`tw.addr.${n}`) || DEFAULT_ADDR[n]);
     setRpc(localStorage.getItem(`tw.rpc.${n}`) ?? NETS[n].rpc);
   }, []);
 
@@ -89,6 +98,14 @@ export default function AppPage() {
     eth.on("chainChanged", h);
     return () => eth.removeListener?.("chainChanged", h);
   }, []);
+
+  const autoLoaded = useRef(false);
+  useEffect(() => {
+    if (autoLoaded.current || !isAddress(addr)) return;
+    autoLoaded.current = true;
+    loadGuards(true).then(() => loadPolicy(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addr]);
 
   const pub = useMemo(() => createPublicClient({ chain: { ...chainOf(net), rpcUrls: { default: { http: [rpc] } } }, transport: http(rpc) }), [rpc, net]);
   const ok = isAddress(addr);
@@ -101,12 +118,12 @@ export default function AppPage() {
 
   function pickNet(n: Net) {
     setNet(n);
-    setAddr(localStorage.getItem(`tw.addr.${n}`) ?? "");
+    setAddr(localStorage.getItem(`tw.addr.${n}`) || DEFAULT_ADDR[n]);
     setRpc(localStorage.getItem(`tw.rpc.${n}`) ?? NETS[n].rpc);
     setGuards([]); setPolicy(null); setLog([]); setToast(null); setLoaded(false);
   }
 
-  const loadGuards = () => run("load", async () => {
+  const loadGuards = (quiet = false) => run("load", async () => {
     if (!ok) return;
     localStorage.setItem("tw.net", net); localStorage.setItem(`tw.addr.${net}`, addr); localStorage.setItem(`tw.rpc.${net}`, rpc);
     try {
@@ -120,11 +137,11 @@ export default function AppPage() {
         const token = await pub.readContract({ address: addr as Address, abi: tripwireAbi, functionName: "feeToken" });
         setDecimals(Number(await pub.readContract({ address: token, abi: erc20Abi, functionName: "decimals" })));
       } catch { setDecimals(6); }
-      say("ok", `Loaded ${gs.length} guard${gs.length === 1 ? "" : "s"} from ${NETS[net].name}.`);
+      if (!quiet) say("ok", `Loaded ${gs.length} guard${gs.length === 1 ? "" : "s"} from ${NETS[net].name}.`);
     } catch (e) { setLoaded(false); say("bad", `Couldn't load the deployment: ${errText(e)}`); }
   });
 
-  const loadPolicy = () => run("policy", async () => {
+  const loadPolicy = (quiet = false) => run("policy", async () => {
     try {
       const [owner, cons, u, balance, spentToday, strikes, guardIds, params] = await pub.readContract({ address: addr as Address, abi: tripwireAbi, functionName: "getPolicy", args: [BigInt(policyId)] });
       setPolicy({ id: policyId, owner, consumer: cons, unit: u, balance, spentToday, strikes, guardIds, params });
@@ -136,8 +153,19 @@ export default function AppPage() {
         const logs = await pub.getContractEvents({ address: addr as Address, abi: tripwireAbi, eventName: "Checked", args: { policyId: BigInt(policyId) }, fromBlock: from, toBlock: to });
         rows.push(...logs.map((l) => ({ block: l.blockNumber, allowed: l.args.allowed, payee: l.args.payee, amount: l.args.amount, tx: l.transactionHash })));
       }
+      // Seeded demo decisions on the default deployment are older than the scan window; read their receipts directly.
+      const demo = DEPLOYMENTS.testnet.demo;
+      if (net === "testnet" && addr.toLowerCase() === DEPLOYMENTS.testnet.tripwire.toLowerCase() && policyId === demo.policyId) {
+        const rcpts = await Promise.all(demo.txs.map((hash) => pub.getTransactionReceipt({ hash }).catch(() => null)));
+        for (const r of rcpts) {
+          if (!r) continue;
+          const evs = parseEventLogs({ abi: tripwireAbi, logs: r.logs.filter((l) => l.address.toLowerCase() === addr.toLowerCase()), eventName: "Checked" });
+          for (const ev of evs) if (!rows.some((x) => x.tx === r.transactionHash)) rows.push({ block: r.blockNumber, allowed: ev.args.allowed, payee: ev.args.payee, amount: ev.args.amount, tx: r.transactionHash });
+        }
+      }
+      rows.sort((a, b) => (a.block === b.block ? 0 : a.block > b.block ? 1 : -1));
       setLog(rows.reverse());
-      say("ok", `Loaded policy #${policyId} with ${rows.length} recent decision${rows.length === 1 ? "" : "s"}.`);
+      if (!quiet) say("ok", `Loaded policy #${policyId} with ${rows.length} recent decision${rows.length === 1 ? "" : "s"}.`);
     } catch (e) { setPolicy(null); setLog([]); say("bad", `Couldn't load policy #${policyId}: ${errText(e)}`); }
   });
 
@@ -231,7 +259,7 @@ export default function AppPage() {
         <div className="stat"><div className="label">Network</div><div className="stat-v sm">{NETS[net].name}</div><div className="muted small">Chain {NETS[net].id}</div></div>
         <div className="stat"><div className="label">Active guards</div><div className="stat-v">{loaded ? active.length : "–"}</div><div className="muted small">{loaded ? `${guards.length} registered` : "Not loaded"}</div></div>
         <div className="stat"><div className="label">Allowed</div><div className="stat-v ok">{policy ? allows : "–"}</div><div className="muted small">{policy ? `Policy #${policy.id}` : "No policy loaded"}</div></div>
-        <div className="stat"><div className="label">Blocked</div><div className={`stat-v ${blocks ? "bad" : ""}`}>{policy ? blocks : "–"}</div><div className="muted small">Last ~2,000 blocks</div></div>
+        <div className="stat"><div className="label">Blocked</div><div className={`stat-v ${blocks ? "bad" : ""}`}>{policy ? blocks : "–"}</div><div className="muted small">{policy ? `Policy #${policy.id}` : "No policy loaded"}</div></div>
       </div>
 
       <div className="card">
@@ -354,7 +382,7 @@ export default function AppPage() {
           <div className="row">
             <span className="label">Policy #</span>
             <input style={{ width: 80 }} className="mono-input" value={policyId} onChange={(e) => setPolicyId(e.target.value)} />
-            <button className="btn primary" onClick={loadPolicy} disabled={busy === "policy"}><IRefresh />{busy === "policy" ? "Loading…" : "Load"}</button>
+            <button className="btn primary" onClick={() => loadPolicy()} disabled={busy === "policy"}><IRefresh />{busy === "policy" ? "Loading…" : "Load"}</button>
           </div>
         </div>
         {policy ? (
@@ -407,7 +435,7 @@ export default function AppPage() {
         <div className="row">
           <span className="label">Policy #</span>
           <input style={{ width: 80 }} className="mono-input" value={policyId} onChange={(e) => setPolicyId(e.target.value)} />
-          <button className="btn primary" onClick={loadPolicy} disabled={busy === "policy"}><IRefresh />{busy === "policy" ? "Loading…" : "Refresh"}</button>
+          <button className="btn primary" onClick={() => loadPolicy()} disabled={busy === "policy"}><IRefresh />{busy === "policy" ? "Loading…" : "Refresh"}</button>
         </div>
       </div>
       {shown.length ? <DecisionTable rows={shown} /> : <p className="muted small">{policy ? "No decisions in the last ~2,000 blocks." : "Load a policy to see its decisions."}</p>}
@@ -433,7 +461,7 @@ export default function AppPage() {
         </label>
       </div>
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn primary" onClick={loadGuards} disabled={!ok || busy === "load"}>{busy === "load" ? "Loading…" : loaded ? "Reload deployment" : "Load deployment"}</button>
+        <button className="btn primary" onClick={() => loadGuards()} disabled={!ok || busy === "load"}>{busy === "load" ? "Loading…" : loaded ? "Reload deployment" : "Load deployment"}</button>
         {addr && !ok && <span className="bad small">That isn't a valid address.</span>}
       </div>
       {net === "testnet" && (
@@ -449,7 +477,7 @@ export default function AppPage() {
   return (
     <div className="dash">
       <aside className="side">
-        <Link href="/" className="side-brand"><TripwireMark /> tripwire</Link>
+        <Link href="/" className="side-brand"><TripwireMark size="34px" /><span className="side-brand-name">tripwire</span></Link>
         <div className="side-label">Workspace</div>
         <nav className="side-nav">
           {NAV.map((n) => (
