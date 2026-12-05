@@ -214,19 +214,26 @@ const SLIDES: Slide[] = [
   },
   {
     tone: "orange",
-    label: "Next",
+    label: "Vision",
     body: (
-      <div className="dk-split">
-        <div>
-          <Big size={124}>Agents get wallets. Tripwire gives them limits.</Big>
+      <div className="dk-vision">
+        <Big size={128}>Every agent that touches money, guarded by rules anyone can read.</Big>
+        <div className="dk-grid3">
+          {[
+            [2, "Safety as a public good", "The best spending rules are written once, published as circuits, and shared by every wallet and agent."],
+            [1, "Authors paid for trust", "The people who write good guards earn every time an agent stays safe because of them."],
+            [3, "Agents trusted with more", "When limits are enforced by the chain, people can hand agents real budgets, and sleep at night."],
+          ].map(([k, t, d]) => (
+            <div className="dk-tile" key={t as string}><CandyIcon kind={k as 1 | 2 | 3} size={72} /><b>{t}</b><span>{d}</span></div>
+          ))}
+        </div>
+        <div className="dk-close">
+          <p>Agents get wallets. <b>Tripwire gives them limits.</b></p>
           <div className="dk-cta">
             <Link href="/app" className="dk-btn fill">Open the app</Link>
             <a href="https://github.com/ayushsingh82/TripWire" className="dk-btn">GitHub</a>
           </div>
         </div>
-        <ol className="dk-road">
-          {["Mainnet deployment on the TapeOut processor", "Guarded swap router with live quotes", "UI published to DeWEB", "Open guard registration for any author", "Security audit"].map((r, i) => <li key={r}><span>{i + 1}</span>{r}</li>)}
-        </ol>
       </div>
     ),
   },
